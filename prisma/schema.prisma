@@ -1,0 +1,86 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URI")
+}
+
+model User {
+  id        Int        @id @default(autoincrement())
+  email     String     @unique
+  password  String
+  name      String
+  posts     Post[]
+  likes     LikePost[]
+  comments  Comment[]
+  followers Follow[]   @relation("follower")
+  following Follow[]   @relation("following")
+}
+
+model Post {
+  id           Int      @id @default(autoincrement())
+  title        String
+  content      String
+  countOfLikes Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  fileUrls String[]
+
+  User     User @relation(fields: [authorId], references: [id])
+  authorId Int
+
+  likes     LikePost[]
+  comments  Comment[]
+  HashTag   HashTag?   @relation(fields: [hashTagId], references: [id])
+  hashTagId Int?
+}
+
+model LikePost {
+  User   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId Int
+  Post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId Int
+
+  createdAt DateTime @default(now())
+
+  @@id([postId, userId])
+}
+
+model Comment {
+  id      Int    @id @default(autoincrement())
+  message String
+
+  Post   Post  @relation(fields: [postId], references: [id])
+  postId Int
+  User   User? @relation(fields: [userId], references: [id])
+  userId Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+}
+
+model Follow {
+  follower    User @relation("follower", fields: [followerId], references: [id])
+  followerId  Int
+  following   User @relation("following", fields: [followingId], references: [id])
+  followingId Int
+
+  createdAt DateTime @default(now())
+
+  @@id([followerId, followingId])
+}
+
+model HashTag {
+  id Int @id @default(autoincrement())
+
+  name String @unique()
+
+  createdAt DateTime @default(now())
+
+  posts Post[]
+}
